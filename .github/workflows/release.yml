@@ -13,8 +13,25 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  supply-chain-audit:
+    name: Supply Chain Audit (cargo-deny)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Cargo-deny license, ban, source, and advisory gate
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
+        with:
+          command: check
+          arguments: --locked
+          command-arguments: licenses bans sources advisories
+
   build-and-attest:
     name: Build Windows x64 Release & Attest Provenance
+    needs: [supply-chain-audit]
     runs-on: windows-latest
     permissions:
       contents: write
@@ -46,11 +63,6 @@ jobs:
 
       - name: Cargo Clippy lint gate before packaging (locked)
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
-
-      - name: Cargo-deny license, ban, source, and advisory gate
-        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
-        with:
-          command: check licenses bans sources advisories
 
       - name: Run full locked test suite before packaging
         run: cargo test --workspace --locked

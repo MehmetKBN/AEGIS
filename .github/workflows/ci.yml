@@ -15,6 +15,22 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  supply-chain-audit:
+    name: Supply Chain Audit (cargo-deny)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Cargo-deny license, ban, source, and advisory check
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
+        with:
+          command: check
+          arguments: --locked
+          command-arguments: licenses bans sources advisories
+
   windows-verify:
     name: Windows x64 Verification Gate
     runs-on: windows-latest
@@ -56,11 +72,6 @@ jobs:
 
       - name: Cargo workspace unit and adversarial tests (locked)
         run: cargo test --workspace --locked
-
-      - name: Cargo-deny license, ban, source, and advisory check
-        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
-        with:
-          command: check licenses bans sources advisories
 
       - name: Verify strict CSP, zero inline styles, and zero shell execution
         shell: pwsh

@@ -1,6 +1,6 @@
 [graph]
 targets = [
-    { triple = "x86_64-pc-windows-msvc" },
+    "x86_64-pc-windows-msvc",
 ]
 all-features = false
 
@@ -33,10 +33,14 @@ multiple-versions = "warn"
 wildcards = "deny"
 highlight = "all"
 deny = [
-    { name = "openssl" },
-    { name = "openssl-sys" },
+    { crate = "openssl" },
+    { crate = "openssl-sys" },
 ]
 
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+allow-registry = [
+    "https://github.com/rust-lang/crates.io-index",
+]
+allow-git = []
