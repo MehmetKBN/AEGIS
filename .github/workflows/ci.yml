@@ -1,0 +1,85 @@
+name: CI Security & Build Gate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows-verify:
+    name: Windows x64 Verification Gate
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache Cargo build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Audit full npm dependency tree
+        run: npm audit --audit-level=high
+
+      - name: TypeScript strict typecheck
+        run: npm run typecheck
+
+      - name: Build production frontend bundle
+        run: npm run build
+
+      - name: Cargo workspace check (locked)
+        run: cargo check --workspace --locked
+
+      - name: Cargo Clippy lint gate (locked)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Cargo workspace unit and adversarial tests (locked)
+        run: cargo test --workspace --locked
+
+      - name: Cargo-deny license, ban, source, and advisory check
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
+        with:
+          command: check licenses bans sources advisories
+
+      - name: Verify strict CSP, zero inline styles, and zero shell execution
+        shell: pwsh
+        run: |
+          python -c "import pathlib
+          forbid_attr = chr(35) + '![forbid(unsafe_code)]'
+          core_lib = pathlib.Path('crates/aegis-core/src/lib.rs').read_text(encoding='utf-8')
+          assert forbid_attr in core_lib, 'Missing forbid(unsafe_code) in aegis-core'
+          dist_html = pathlib.Path('dist/index.html').read_text(encoding='utf-8')
+          assert '<style' not in dist_html.lower(), 'Inline style tag found in dist/index.html'
+          for p in pathlib.Path('src').rglob('*.tsx'):
+              t = p.read_text(encoding='utf-8')
+              assert 'style={{' not in t, f'Inline style prop in {p}'
+          forbidden = ['std::process::Command', 'tokio::process::Command', 'cmd.exe', 'powershell.exe', 'netsh.exe']
+          for root in ['crates', 'src-tauri', 'src']:
+              for p in pathlib.Path(root).rglob('*'):
+                  if p.is_file() and p.suffix in ('.rs', '.ts', '.tsx'):
+                      txt = p.read_text(encoding='utf-8')
+                      for tok in forbidden:
+                          assert tok not in txt, f'Forbidden token {tok} in {p}'
+          print('CSP and zero-shell static verification passed.')
+          "

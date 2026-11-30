@@ -1,0 +1,142 @@
+@import "@fontsource/chakra-petch/400.css";
+@import "@fontsource/chakra-petch/500.css";
+@import "@fontsource/chakra-petch/600.css";
+@import "@fontsource/chakra-petch/700.css";
+@import "@fontsource/space-grotesk/500.css";
+@import "@fontsource/space-grotesk/600.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    background-color: #06080A;
+    color: #D8E2EC;
+    font-family: "Chakra Petch", "Space Grotesk", sans-serif;
+    user-select: none;
+  }
+}
+
+.font-hud {
+  font-family: "Chakra Petch", "Space Grotesk", sans-serif;
+}
+
+.font-mono-tech {
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-canvas-grid {
+  background-color: #06080A;
+  background-image:
+    linear-gradient(to right, rgba(30, 42, 53, 0.55) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 42, 53, 0.55) 1px, transparent 1px),
+    linear-gradient(to right, rgba(30, 42, 53, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 42, 53, 0.22) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+  background-position: -1px -1px;
+}
+
+.hud-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.hud-scrollbar::-webkit-scrollbar-track {
+  background: #06080A;
+}
+
+.hud-scrollbar::-webkit-scrollbar-thumb {
+  background: #1E2A35;
+}
+
+.hud-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #2B3C4C;
+}
+
+.nav-rail-tooltip {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 100ms ease-out;
+}
+
+.nav-rail-item:hover .nav-rail-tooltip,
+.nav-rail-button:focus-visible + .nav-rail-tooltip {
+  visibility: visible;
+  opacity: 1;
+}
+
+.topo-node-this-pc {
+  color: #00E5FF;
+}
+
+.topo-node-online {
+  color: #10B981;
+}
+
+.topo-node-new {
+  color: #FFB000;
+}
+
+.topo-node-offline {
+  color: #4E6173;
+}
+
+.topo-link-this-pc {
+  stroke: #00E5FF;
+}
+
+.topo-link-online {
+  stroke: #10B981;
+}
+
+.topo-link-new {
+  stroke: #FFB000;
+}
+
+.topo-link-offline {
+  stroke: #2B3C4C;
+}
+
+.topo-backdrop-mask {
+  fill: #06080A;
+  stroke: #16202A;
+  stroke-width: 1;
+}
+
+.topo-wireframe {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.topo-wireframe-accent {
+  fill: currentColor;
+  stroke: none;
+}
+
+.topo-selection-bracket {
+  stroke: #00E5FF;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+

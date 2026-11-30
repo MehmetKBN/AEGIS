@@ -1,0 +1,126 @@
+name: Release Build & Sigstore Provenance
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-and-attest:
+    name: Build Windows x64 Release & Attest Provenance
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          components: clippy
+
+      - name: Cache Cargo build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Audit full npm dependency tree before packaging
+        run: npm audit --audit-level=high
+
+      - name: Cargo Clippy lint gate before packaging (locked)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Cargo-deny license, ban, source, and advisory gate
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
+        with:
+          command: check licenses bans sources advisories
+
+      - name: Run full locked test suite before packaging
+        run: cargo test --workspace --locked
+
+      - name: Build privileged broker binary (locked release)
+        run: cargo build --release --locked -p aegis-broker
+
+      - name: Build Tauri Windows installers (NSIS & WiX MSI)
+        run: npx tauri build --ci -- --locked
+
+      - name: Stage release artifacts, SHA256SUMS, and SPDX SBOM
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
+          Copy-Item "target/release/aegis-broker.exe" -Destination "release-artifacts/"
+          Get-ChildItem -Path "target/release/bundle/nsis/*.exe" -ErrorAction SilentlyContinue | Copy-Item -Destination "release-artifacts/"
+          Get-ChildItem -Path "target/release/bundle/msi/*.msi" -ErrorAction SilentlyContinue | Copy-Item -Destination "release-artifacts/"
+          python -c "import hashlib, json, pathlib, subprocess, datetime
+          out_dir = pathlib.Path('release-artifacts')
+          meta = json.loads(subprocess.check_output(['cargo', 'metadata', '--locked', '--format-version', '1'], text=True, encoding='utf-8'))
+          npm_lock = json.loads(pathlib.Path('package-lock.json').read_text(encoding='utf-8'))
+          spdx_pkgs = []
+          for idx, pkg in enumerate(meta['packages']):
+              spdx_pkgs.append({
+                  'SPDXID': f'SPDXRef-Crate-{idx}',
+                  'name': pkg['name'],
+                  'versionInfo': pkg['version'],
+                  'downloadLocation': pkg.get('repository') or 'NOASSERTION',
+                  'licenseDeclared': pkg.get('license') or 'NOASSERTION',
+              })
+          for idx, (k, v) in enumerate(npm_lock.get('packages', {}).items()):
+              if not k:
+                  continue
+              spdx_pkgs.append({
+                  'SPDXID': f'SPDXRef-Npm-{idx}',
+                  'name': k.replace('node_modules/', ''),
+                  'versionInfo': v.get('version', '0.0.0'),
+                  'downloadLocation': v.get('resolved', 'NOASSERTION'),
+                  'licenseDeclared': v.get('license', 'NOASSERTION'),
+              })
+          sbom = {
+              'spdxVersion': 'SPDX-2.3',
+              'dataLicense': 'CC0-1.0',
+              'SPDXID': 'SPDXRef-DOCUMENT',
+              'name': 'aegis-lan-v1-sbom',
+              'documentNamespace': 'https://github.com/MehmetKBN/AEGIS/sbom',
+              'creationInfo': {
+                  'created': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                  'creators': ['Tool: aegis-release-sbom-generator'],
+              },
+              'packages': spdx_pkgs,
+          }
+          (out_dir / 'aegis-lan-sbom.spdx.json').write_text(json.dumps(sbom, indent=2), encoding='utf-8')
+          lines = []
+          for f in sorted(out_dir.iterdir()):
+              if f.is_file() and f.name != 'SHA256SUMS.txt':
+                  digest = hashlib.sha256(f.read_bytes()).hexdigest()
+                  lines.append(f'{digest}  {f.name}')
+          (out_dir / 'SHA256SUMS.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          print('\n'.join(lines))
+          "
+
+      - name: Attest build provenance with Sigstore
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
+        with:
+          subject-path: "release-artifacts/*"
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
+        with:
+          files: release-artifacts/*
+          generate_release_notes: true

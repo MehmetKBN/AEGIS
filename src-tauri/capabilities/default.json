@@ -1,0 +1,13 @@
+{
+  "identifier": "main-window-minimal",
+  "description": "Least-privilege standard-user capability set for the main AEGIS LAN window",
+  "local": true,
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-is-focused",
+    "core:window:allow-is-maximized"
+  ]
+}

@@ -1,0 +1,42 @@
+[package]
+name = "aegis-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+aegis-core = { path = "../crates/aegis-core" }
+
+[[bin]]
+name = "fuzz_mdns"
+path = "fuzz_targets/fuzz_mdns.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_ssdp_upnp"
+path = "fuzz_targets/fuzz_ssdp_upnp.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_nbns_dns"
+path = "fuzz_targets/fuzz_nbns_dns.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_csv_broker"
+path = "fuzz_targets/fuzz_csv_broker.rs"
+test = false
+doc = false
+bench = false
