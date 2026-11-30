@@ -23,7 +23,7 @@ sqlite3mc-src = "207.1.0"
 tauri-build = { version = "2.0", features = [] }
 
 [dependencies]
-aegis-core = { path = "../crates/aegis-core" }
+aegis-core = { path = "../crates/aegis-core", version = "1.0.0" }
 argon2.workspace = true
 chrono.workspace = true
 getrandom.workspace = true

@@ -10,7 +10,7 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
-aegis-core = { path = "../aegis-core" }
+aegis-core = { path = "../aegis-core", version = "1.0.0" }
 chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true
